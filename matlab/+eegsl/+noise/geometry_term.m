@@ -65,6 +65,8 @@ if isempty(inside)
 else
     selected = find(inside);
 end
+selected = reshape(selected,1,[]);
+emptyIndices = reshape(emptyIndices,1,[]);
 blocks = allBlocks(selected);
 if any(cellfun(@isempty,blocks))
     error('eegsl:Leadfield:EmptyInsideBlock','An inside source point has an empty lead-field block.');

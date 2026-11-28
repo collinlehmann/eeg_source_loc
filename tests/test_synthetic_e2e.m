@@ -33,6 +33,7 @@ tests.normalization_opt_in = isfield(r3,'normalization') && r3.cache.misses == 1
 
 cfg.synthetic.orientation_mode = 'scalar';
 cfg.synthetic.sensor_orientation = 'samples_by_channels';
+cfg.synthetic.source_orientation = 'samples_by_components';
 r4 = eegsl.validate_synthetic_e2e(cfg);
 tests.scalar_dims = size(r4.inverse.estimate,1) == cfg.synthetic.n_sources && ...
     isequal(size(r4.synthetic.sensor_data),[cfg.synthetic.n_samples cfg.synthetic.n_channels]) && ...

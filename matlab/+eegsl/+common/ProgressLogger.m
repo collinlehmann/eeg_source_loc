@@ -20,7 +20,7 @@ classdef ProgressLogger < handle
             if obj.Enabled && ~isempty(obj.LogFile)
                 [folder,~,~] = fileparts(obj.LogFile);
                 if ~isempty(folder) && ~isfolder(folder), mkdir(folder); end
-                obj.FileId = fopen(obj.LogFile,'a');
+                obj.FileId = fopen(obj.LogFile,'A');
                 if obj.FileId < 0, error('eegsl:Progress:OpenLog','Cannot open log file.'); end
             end
         end
@@ -44,7 +44,7 @@ classdef ProgressLogger < handle
             if isempty(varargin), text=char(message); else, text=sprintf(message,varargin{:}); end
             line=sprintf('[%s] %s\n',char(datetime('now','Format','yyyy-MM-dd HH:mm:ss')),text);
             fprintf('%s',line);
-            if obj.FileId>=0, fprintf(obj.FileId,'%s',line); fflush(obj.FileId); end
+            if obj.FileId>=0, fprintf(obj.FileId,'%s',line); end
         end
     end
 end
