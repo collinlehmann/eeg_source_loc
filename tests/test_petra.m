@@ -27,6 +27,7 @@ qcUnavailable.petra.allow_fallback=true;
 tests.qc_unavailable=isequal(out,labels)&&strcmp(info.reason,'qc_unavailable');
 
 qcFailed=cfg; qcFailed.petra.qc_callback=@qc_fail;
+qcFailed.petra.allow_fallback=true;
 [out,info]=eegsl.petra.refine_skull_with_petra(qcFailed,charm,rand(6,6,6));
 tests.qc_failed=isequal(out,labels)&&strcmp(info.reason,'qc_failed');
 
