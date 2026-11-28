@@ -32,9 +32,19 @@ qcFailed.petra.allow_fallback=true;
 tests.qc_failed=isequal(out,labels)&&strcmp(info.reason,'qc_failed');
 
 partial=cfg; partial.petra.segmentation_callback=@segment_incomplete;
+partial.petra.allow_fallback=true;
 [out,info]=eegsl.petra.refine_skull_with_petra(partial,charm,rand(6,6,6));
 tests.incomplete_coverage=isequal(out,labels)&&strcmp(info.reason,'mask_error')&& ...
     strcmp(info.mask_error,'incomplete_coverage');
+
+partial.petra.allow_fallback=false;
+caught=false;
+try
+    eegsl.petra.refine_skull_with_petra(partial,charm,rand(6,6,6));
+catch err
+    caught=strcmp(err.identifier,'eegsl:PETRA:MaskError');
+end
+tests.incomplete_coverage_strict=caught;
 
 strict=qcUnavailable; strict.petra.allow_fallback=false;
 caught=false;
