@@ -36,19 +36,32 @@ if isempty(analyticCfg.builder) && isfield(cfg,'analytic_builder') && isa(cfg.an
 end
 
 t0 = tic;
+guard = struct('found',false,'file','','line',NaN,'fieldtrip_available',false);
 switch engine
     case {'simbio','duneuro'}
         require_fieldtrip(fcfg);
         if exist('ft_prepare_leadfield','file') ~= 2
             error('eegsl:Forward:MissingFieldTrip','ft_prepare_leadfield is required.');
         end
-        ftcfg = get_field(cfg,'fieldtrip',struct());
-        ftcfg.grid = sourcemodel;
-        ftcfg.elec = elec;
-        ftcfg.vol = linked;
-        ftcfg.reducerank = get_field(ftcfg,'reducerank','no');
-        ftcfg.fixedori = 'no';
-        leadfield = ft_prepare_leadfield(ftcfg);
+        if strcmp(engine,'simbio')
+            guard = eegsl.forward.check_transfer_guard();
+            if ~guard.found && fcfg.require_transfer_guard
+                error('eegsl:Forward:TransferGuardMissing', ...
+                    ['FieldTrip transfer reuse was not recognized; ft_prepare_leadfield may ' ...
+                     'rebuild the transfer matrix for hours. Set cfg.forward.require_transfer_guard ' ...
+                     'to false only after accepting this risk.']);
+            end
+            if ~guard.found
+                warning('eegsl:Forward:TransferGuardBypassed', ...
+                    'FieldTrip transfer reuse was not recognized; recomputation may occur.');
+            end
+            if ~isfield(linked,'transfer') || isempty(linked.transfer)
+                error('eegsl:Forward:MissingTransfer', ...
+                    'Pass the linked head model returned by link_sensors.');
+            end
+        end
+        eegsl.forward.assert_transfer_pairing(linked,elec,fcfg.transfer_electrode_id);
+        leadfield = eegsl.forward.call_prepare_leadfield(linked,elec,sourcemodel,fcfg.fieldtrip.leadfield);
     case 'analytic'
         if ~isempty(analyticCfg.leadfield)
             leadfield = analyticCfg.leadfield;
@@ -83,7 +96,7 @@ info = eegsl.common.provenance('leadfield',struct( ...
     'engine',engine,'elapsed_seconds',elapsed,'orientation',orientation, ...
     'cache_keys',keys, ...
     'source_space_id',leadfield.source_space_id, ...
-    'leadfield_id',leadfield.leadfield_id));
+    'leadfield_id',leadfield.leadfield_id,'transfer_guard',guard));
 end
 
 function orientation = resolve_orientation(sourcemodel,fcfg)
@@ -176,9 +189,6 @@ if exist('ft_prepare_leadfield','file') ~= 2
         'FieldTrip is required for the FEM lead-field path.');
 end
 end
-function value = get_field(s,name,default)
-if isfield(s,name), value = s.(name); else, value = default; end
-end
 function keys = cache_keys(fcfg)
 keys = struct();
 if isfield(fcfg,'cache_keys') && isstruct(fcfg.cache_keys) && ~isempty(fcfg.cache_keys)
@@ -188,7 +198,13 @@ end
 function out = merge_struct(base,override)
 out = base;
 for f = fieldnames(override)'
-    out.(f{1}) = override.(f{1});
+    name = f{1};
+    if isfield(out,name) && isstruct(out.(name)) && isscalar(out.(name)) && ...
+            isstruct(override.(name)) && isscalar(override.(name))
+        out.(name) = merge_struct(out.(name),override.(name));
+    else
+        out.(name) = override.(name);
+    end
 end
 end
 function reject_legacy_fieldtrip(cfg)

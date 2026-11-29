@@ -20,14 +20,38 @@ if isfield(elec,'unit') && ~isempty(elec.unit) && isfield(headmodel,'unit') && ~
 end
 
 t0 = tic;
+geometryId = '';
+fieldtripVersion = '';
+transferFieldChecked = false;
 switch engine
     case {'simbio','duneuro'}
         require_fieldtrip(fcfg,engine);
         if exist('ft_prepare_vol_sens','file') ~= 2
             error('eegsl:Forward:MissingFieldTrip','ft_prepare_vol_sens is required.');
         end
-        ftcfg = get_field(cfg,'fieldtrip',struct());
-        [linked,elecProjected] = ft_prepare_vol_sens(headmodel,elec,ftcfg);
+        if (isfield(headmodel,'transfer') && ~isempty(headmodel.transfer)) || ...
+                (isfield(headmodel,'eeg_transfer') && ~isempty(headmodel.eeg_transfer)) || ...
+                isfield(headmodel,'eegsl_transfer_electrode_id')
+            error('eegsl:Forward:AlreadyLinked', ...
+                'link_sensors requires an unlinked head model; reuse the previously linked model with its projected electrodes.');
+        end
+        [linked,elecProjected] = eegsl.forward.call_vol_sens(headmodel,elec,fcfg.fieldtrip.vol_sens);
+        if strcmp(engine,'simbio')
+            transferFieldChecked = true;
+            if ~isfield(linked,'transfer') || isempty(linked.transfer)
+                error('eegsl:Forward:MissingTransfer','SimBio returned no transfer matrix.');
+            end
+        end
+        geometryId = eegsl.common.content_hash(elecProjected);
+        linked.eegsl_transfer_electrode_id = geometryId;
+        if exist('ft_version','file') == 2
+            try
+                fieldtripVersion = ft_version;
+            catch err
+                warning('eegsl:Forward:FieldTripVersion', ...
+                    'Could not determine FieldTrip version: %s',err.message);
+            end
+        end
     case 'analytic'
         linked = struct('headmodel',headmodel,'elec',elec,'type','analytic-adapter');
         elecProjected = elec;
@@ -38,7 +62,9 @@ elapsed = toc(t0);
 info = eegsl.common.provenance('sensor_link',struct( ...
     'engine',engine,'elapsed_seconds',elapsed, ...
     'cache_keys',cache_keys(fcfg), ...
-    'electrode_id',eegsl.common.content_hash(elec)));
+    'electrode_id',eegsl.common.content_hash(elec), ...
+    'electrode_geometry_id',geometryId,'fieldtrip_version',fieldtripVersion, ...
+    'transfer_field_checked',transferFieldChecked));
 end
 
 function require_fieldtrip(fcfg,engine)
@@ -47,9 +73,6 @@ if exist('ft_prepare_vol_sens','file') ~= 2
     error('eegsl:Forward:MissingFieldTrip', ...
         'FieldTrip is required for the %s sensor-linking path.',engine);
 end
-end
-function value = get_field(s,name,default)
-if isfield(s,name), value = s.(name); else, value = default; end
 end
 function keys = cache_keys(fcfg)
 keys = struct();
@@ -60,7 +83,13 @@ end
 function out = merge_struct(base,override)
 out = base;
 for f = fieldnames(override)'
-    out.(f{1}) = override.(f{1});
+    name = f{1};
+    if isfield(out,name) && isstruct(out.(name)) && isscalar(out.(name)) && ...
+            isstruct(override.(name)) && isscalar(override.(name))
+        out.(name) = merge_struct(out.(name),override.(name));
+    else
+        out.(name) = override.(name);
+    end
 end
 end
 function reject_legacy_fieldtrip(cfg)

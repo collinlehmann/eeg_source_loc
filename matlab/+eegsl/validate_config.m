@@ -55,6 +55,8 @@ cfg.source.cortical_representation = normalize_enum(cfg.source.cortical_represen
 cfg.forward.engine = normalize_enum(cfg.forward.engine,'forward.engine',{'simbio','duneuro','analytic'},false);
 cfg.forward.orientation = normalize_enum(cfg.forward.orientation,'forward.orientation',{'auto','free','fixed','surface-normal'},false);
 cfg.forward.require_fieldtrip = require_logical(cfg.forward.require_fieldtrip,'forward.require_fieldtrip');
+cfg.forward.require_transfer_guard = require_logical(cfg.forward.require_transfer_guard,'forward.require_transfer_guard');
+cfg.forward.transfer_electrode_id = optional_text(cfg.forward.transfer_electrode_id,'forward.transfer_electrode_id');
 for fieldtripStage = {'headmodel','vol_sens','leadfield'}
     if ~isstruct(cfg.forward.fieldtrip.(fieldtripStage{1}))
         error('eegsl:Config:FieldTripOptions','forward.fieldtrip.%s must be a struct.',fieldtripStage{1});

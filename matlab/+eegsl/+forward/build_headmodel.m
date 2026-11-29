@@ -96,7 +96,13 @@ end
 function out = merge_struct(base,override)
 out = base;
 for f = fieldnames(override)'
-    out.(f{1}) = override.(f{1});
+    name = f{1};
+    if isfield(out,name) && isstruct(out.(name)) && isscalar(out.(name)) && ...
+            isstruct(override.(name)) && isscalar(override.(name))
+        out.(name) = merge_struct(out.(name),override.(name));
+    else
+        out.(name) = override.(name);
+    end
 end
 end
 function reject_legacy_fieldtrip(cfg)
