@@ -8,6 +8,7 @@ logger.log('progress %d',1);
 logger.log('progress %d',2);
 logger.event('event %d',1);
 logger.event('event %d',2);
+tests.flushed_before_close = contains(fileread(path),'event 2');
 delete(logger);
 lines = regexp(strtrim(fileread(path)),'\r\n|\n|\r','split');
 tests.throttle_formatted = numel(lines)==3;
