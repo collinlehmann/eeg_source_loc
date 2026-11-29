@@ -92,8 +92,12 @@ if sourceCfg.neighbor_continuity
     inside = occ(:);
 end
 dim = [numel(unique_axis(pos(:,1))),numel(unique_axis(pos(:,2))),numel(unique_axis(pos(:,3)))];
-mirror = mirror_indices(dim);
-unpaired = find(inside & ~inside(mirror));
+if sourceCfg.symmetry
+    mirror = mirror_indices(dim);
+    unpaired = find(inside & ~inside(mirror));
+else
+    unpaired = [];
+end
 [labels,tiers,provenance] = point_labels(inside,ijk,mask,anatomy);
 if strcmp(sourceCfg.mode,'cortical')
     provenance(inside) = {'caller_supplied_cortical_mask'};
