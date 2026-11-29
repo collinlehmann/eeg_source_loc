@@ -33,9 +33,9 @@ The stage fingerprint scope is:
 | `leadfield` | `forward.engine`, `forward.orientation`, `forward.fieldtrip.leadfield` |
 | `noise_covariance` | `paradigm`, `noise`, `reference` |
 | `inverse_operator` | `inverse`, `reference` |
-| `normalization` | `normalization` excluding `enabled` and `seed` |
+| `normalization` | `normalization` excluding `enabled`, plus root `seed` |
 | `petra` | `petra` |
 | `synthetic.source_space`, `synthetic.leadfield`, `synthetic.sources`, `synthetic.sensor_data`, `synthetic.source_estimate` | synthetic settings excluding orientation/output, normalization, cache-prefix, and enabled toggles |
 | `synthetic.noise_covariance` | synthetic core, `paradigm`, `noise`, `reference` |
 | `synthetic.inverse_operator` | synthetic core, `inverse`, `reference` |
-| `synthetic.normalization` | `normalization` excluding `enabled` and `seed` |
+| `synthetic.normalization` | `normalization` excluding `enabled`, plus root `seed` |
