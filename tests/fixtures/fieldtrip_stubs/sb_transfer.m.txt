@@ -1,0 +1,3 @@
+function transfer = sb_transfer(~,sens)
+transfer = eye(numel(sens.label));
+end

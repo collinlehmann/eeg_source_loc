@@ -20,7 +20,7 @@ classdef ProgressLogger < handle
             if obj.Enabled && ~isempty(obj.LogFile)
                 [folder,~,~] = fileparts(obj.LogFile);
                 if ~isempty(folder) && ~isfolder(folder), mkdir(folder); end
-                obj.FileId = fopen(obj.LogFile,'A');
+                obj.FileId = fopen(obj.LogFile,'a');
                 if obj.FileId < 0, error('eegsl:Progress:OpenLog','Cannot open log file.'); end
             end
         end

@@ -18,7 +18,7 @@ switch stage
     case 'inverse_operator'
         parts = struct('inverse',cfg.inverse,'reference',cfg.reference);
     case 'normalization'
-        parts = normalization_core(cfg.normalization);
+        parts = normalization_core(cfg);
     case 'petra'
         parts = cfg.petra;
     case {'synthetic.source_space','synthetic.leadfield','synthetic.sources', ...
@@ -31,17 +31,17 @@ switch stage
         parts = struct('synthetic',synthetic_core(cfg.synthetic), ...
             'inverse',cfg.inverse,'reference',cfg.reference);
     case 'synthetic.normalization'
-        parts = normalization_core(cfg.normalization);
+        parts = normalization_core(cfg);
     otherwise
         error('eegsl:Cache:UnknownStage','Unknown cache stage: %s.',stage);
 end
 fp = eegsl.common.content_hash(strip_handles(parts));
 end
 
-function out = normalization_core(s)
-out = s;
-remove = intersect(fieldnames(out),{'enabled','seed'});
-if ~isempty(remove), out = rmfield(out,remove); end
+function out = normalization_core(cfg)
+normalization = cfg.normalization;
+if isfield(normalization,'enabled'), normalization = rmfield(normalization,'enabled'); end
+out = struct('normalization',normalization,'seed',cfg.seed);
 end
 
 function out = synthetic_core(s)

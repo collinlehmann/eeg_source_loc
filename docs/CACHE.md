@@ -19,6 +19,8 @@ The hardened cache provides:
 - cache-manifest inspection;
 - explicit errors for missing, corrupt, incompatible, and mismatched artifacts.
 
+An empty `cache.root` is an error only when a cache operation is attempted.
+
 Cache location and concurrency settings are excluded from the configuration fingerprint, so moving the cache or changing lock policy does not invalidate scientific artifacts. Stage-aware artifacts fingerprint only the settings consumed by that stage, and their keys include that fingerprint. A relevant setting change therefore creates a cache miss; a configuration mismatch on load indicates tampering or corruption. Legacy artifacts saved without a stage continue to use the full configuration hash.
 
 The stage fingerprint scope is:
@@ -31,9 +33,9 @@ The stage fingerprint scope is:
 | `leadfield` | `forward.engine`, `forward.orientation`, `forward.fieldtrip.leadfield` |
 | `noise_covariance` | `paradigm`, `noise`, `reference` |
 | `inverse_operator` | `inverse`, `reference` |
-| `normalization` | `normalization` excluding `enabled` and `seed` |
+| `normalization` | `normalization` excluding `enabled`, plus root `seed` |
 | `petra` | `petra` |
 | `synthetic.source_space`, `synthetic.leadfield`, `synthetic.sources`, `synthetic.sensor_data`, `synthetic.source_estimate` | synthetic settings excluding orientation/output, normalization, cache-prefix, and enabled toggles |
 | `synthetic.noise_covariance` | synthetic core, `paradigm`, `noise`, `reference` |
 | `synthetic.inverse_operator` | synthetic core, `inverse`, `reference` |
-| `synthetic.normalization` | `normalization` excluding `enabled` and `seed` |
+| `synthetic.normalization` | `normalization` excluding `enabled`, plus root `seed` |

@@ -14,7 +14,8 @@ The cache decomposition is derived from inputs before computation; it never hash
 the stiffness or transfer outputs:
 
 1. stiffness: stage fingerprint + mesh + conductivity + engine;
-2. transfer: stiffness key + transfer-stage fingerprint + electrode geometry;
+2. transfer: stiffness key + transfer-stage fingerprint + electrode geometry and,
+   when present, the electrode channel transformation (`tra`);
 3. lead field: transfer key + leadfield-stage fingerprint + source-space ID + orientation.
 
 Populate `cfg.forward.cache_keys` with the result of
@@ -23,7 +24,9 @@ before invoking the adapters to attach those stable identifiers to their outputs
 
 `link_sensors` brackets the transfer stage with wall-clock timing because it is the dominant FEM cost. No custom FEM assembly and no per-source FEM solves are implemented.
 
-FieldTrip is required for the SimBio and DUNEuro paths. Missing dependencies produce explicit errors. The adapter tests use only the analytic path and synthetic structs.
+FieldTrip is required for the SimBio and DUNEuro paths. Missing dependencies produce
+explicit errors. Dependency-free tests use FieldTrip stubs; a separate gated test
+exercises a small sphere model when FieldTrip is installed.
 
 FEM forward calculations always request free orientation from FieldTrip
 (`fixedori='no'`). For `surface-normal`, the adapter requires source normals and
@@ -34,8 +37,26 @@ projected one-column blocks must explicitly set
 
 FEM conductivity may be supplied as tissue-name/value pairs and is reordered to
 `mesh.tissuelabel`; numeric vectors are accepted with an order-assumed warning.
-The FieldTrip call signatures, accepted vol-sens options, version reporting, and
-whether `ft_prepare_leadfield` recomputes a linked transfer matrix still require
-verification against an installed FieldTrip source tree. The current environment
-has no MATLAB or FieldTrip source, so those call paths have not been changed or
-claimed as validated; `test_forward_fieldtrip` reports this as skipped.
+Pass FieldTrip options under `cfg.forward.fieldtrip.vol_sens` and `.leadfield`.
+The former uses name/value pairs; the latter reserves `grid`, `vol`, `sourcemodel`,
+`headmodel`, `elec`, and `fixedori` for the adapter.
+
+Always use the linked model and projected electrodes returned together by
+`link_sensors`. The linked model carries an ID of the complete projected electrode
+struct, including channel transformations; `build_leadfield` rejects missing or
+mismatched pairings. `link_sensors` rejects already-linked models to prevent
+relabeling an existing transfer with different electrodes. The link's
+`info.electrode_geometry_id` exposes the same ID; optionally set
+`cfg.forward.transfer_electrode_id` to require an additional match.
+
+For SimBio, `check_transfer_guard` recognizes the known transfer-reuse pattern in
+the installed `ft_prepare_vol_sens` source, and `build_leadfield` rejects an
+unrecognized pattern by default. This is a conservative source check, not proof of
+runtime behavior; inspect and test the installed FieldTrip release before using FEM.
+Setting `cfg.forward.require_transfer_guard = false` accepts a possible costly
+recomputation and emits a warning. FieldTrip's
+[reference](https://www.fieldtriptoolbox.org/reference/forward/ft_prepare_vol_sens)
+documents the name/value signature; [bug 3442](https://bugzilla.fieldtriptoolbox.org/bug/3442)
+and this [2019 discussion](https://mailman.science.ru.nl/pipermail/fieldtrip/2019-February/012830.html)
+describe the historical recomputation issue. Current upstream source handles reuse
+within `ft_prepare_vol_sens`; the installed version remains to be verified.

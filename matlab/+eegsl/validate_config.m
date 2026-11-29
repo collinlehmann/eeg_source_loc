@@ -55,6 +55,8 @@ cfg.source.cortical_representation = normalize_enum(cfg.source.cortical_represen
 cfg.forward.engine = normalize_enum(cfg.forward.engine,'forward.engine',{'simbio','duneuro','analytic'},false);
 cfg.forward.orientation = normalize_enum(cfg.forward.orientation,'forward.orientation',{'auto','free','fixed','surface-normal'},false);
 cfg.forward.require_fieldtrip = require_logical(cfg.forward.require_fieldtrip,'forward.require_fieldtrip');
+cfg.forward.require_transfer_guard = require_logical(cfg.forward.require_transfer_guard,'forward.require_transfer_guard');
+cfg.forward.transfer_electrode_id = optional_text(cfg.forward.transfer_electrode_id,'forward.transfer_electrode_id');
 for fieldtripStage = {'headmodel','vol_sens','leadfield'}
     if ~isstruct(cfg.forward.fieldtrip.(fieldtripStage{1}))
         error('eegsl:Config:FieldTripOptions','forward.fieldtrip.%s must be a struct.',fieldtripStage{1});
@@ -111,9 +113,6 @@ cfg.cache.cleanup_temp_files = require_logical(cfg.cache.cleanup_temp_files,'cac
 cfg.cache.lock_timeout_seconds = positive_scalar(cfg.cache.lock_timeout_seconds,'cache.lock_timeout_seconds');
 cfg.cache.stale_lock_seconds = positive_scalar(cfg.cache.stale_lock_seconds,'cache.stale_lock_seconds');
 if cfg.cache.read_only && cfg.cache.overwrite, error('eegsl:Config:CacheMode','cache.read_only and cache.overwrite cannot both be true.'); end
-if cfg.cache.enabled && isempty(cfg.cache.root)
-    warning('eegsl:Config:CacheRoot','Caching is enabled but cache.root is empty; cache operations will fail until configured.');
-end
 cfg.progress.enabled = require_logical(cfg.progress.enabled,'progress.enabled');
 cfg.progress.interval_seconds = nonnegative_scalar(cfg.progress.interval_seconds,'progress.interval_seconds');
 

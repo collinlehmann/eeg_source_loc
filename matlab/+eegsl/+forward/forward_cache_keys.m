@@ -6,15 +6,16 @@ if ismember(lower(char(cfg.forward.engine)),{'simbio','duneuro'}) && ...
         ~isempty(conductivity) && isstruct(mesh) && isfield(mesh,'tissuelabel')
     [conductivity,~] = eegsl.forward.resolve_conductivity(mesh,conductivity);
 end
-elecGeom = struct('elecpos',getf(elec,'elecpos',[]), ...
-    'chanpos',getf(elec,'chanpos',[]),'label',{getf(elec,'label',{})}, ...
-    'unit',getf(elec,'unit',''),'coordsys',getf(elec,'coordsys',''));
+elecGeom = eegsl.forward.electrode_geometry(elec);
 stiffness = eegsl.common.cache_key('stiffness', ...
     eegsl.common.stage_fingerprint('stiffness',cfg), ...
     eegsl.common.content_hash(mesh),conductivity);
-transfer = eegsl.common.cache_key('transfer',stiffness, ...
-    eegsl.common.stage_fingerprint('transfer',cfg), ...
-    eegsl.common.content_hash(elecGeom));
+transferParts = {stiffness,eegsl.common.stage_fingerprint('transfer',cfg), ...
+    eegsl.common.content_hash(elecGeom)};
+if isfield(elec,'tra') && ~isempty(elec.tra)
+    transferParts{end+1} = eegsl.common.content_hash(elec.tra);
+end
+transfer = eegsl.common.cache_key('transfer',transferParts{:});
 sourceId = source_space_id(sourcemodel);
 orientation = resolve_orientation(sourcemodel,cfg.forward);
 leadfield = eegsl.common.cache_key('leadfield',transfer, ...
@@ -44,10 +45,6 @@ else
     orientation = 'free';
 end
 if strcmp(orientation,'fixed'), orientation = 'surface-normal'; end
-end
-
-function value = getf(s,name,default)
-if isfield(s,name) && ~isempty(s.(name)), value = s.(name); else, value = default; end
 end
 
 function out = merge_config(base,override)

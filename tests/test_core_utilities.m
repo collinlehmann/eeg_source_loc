@@ -35,6 +35,25 @@ catch err
 end
 tests.missing_coordsys = missingCoordsys;
 
+state = warning('query','eegsl:Tests:ExpectedWarning');
+[seen,value] = capture_warning('eegsl:Tests:ExpectedWarning',@warning_with_output);
+after = warning('query','eegsl:Tests:ExpectedWarning');
+tests.warning_capture = seen && value == 42 && strcmp(state.state,after.state);
+tests.warning_absent = ~capture_warning('eegsl:Tests:ExpectedWarning',@()42);
+caught = false;
+try
+    capture_warning('eegsl:Tests:ExpectedWarning',@()error('eegsl:Tests:Other','other'));
+catch err
+    caught = strcmp(err.identifier,'eegsl:Tests:Other');
+end
+after = warning('query','eegsl:Tests:ExpectedWarning');
+tests.warning_error_propagation = caught && strcmp(state.state,after.state);
+
 assert_test_checks(tests,'test_core_utilities');
 tests.all_passed = true;
+end
+
+function value = warning_with_output()
+warning('eegsl:Tests:ExpectedWarning','Expected warning.');
+value = 42;
 end

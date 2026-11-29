@@ -96,7 +96,6 @@ result.provenance = eegsl.common.provenance('synthetic_e2e',struct( ...
 end
 
 function out = noise_stage(cfg,X,labels,lf)
-w = warning('off','eegsl:Noise:DiagonalResting'); cleanup = onCleanup(@()warning(w)); %#ok<NASGU>
 [N, info] = eegsl.noise.estimate_noise_cov(cfg,struct('data',X,'label',{labels}),lf,struct());
 out = struct('covariance',N,'info',info);
 end
@@ -104,9 +103,6 @@ end
 function out = normalization_stage(cfg,Y,seed)
 if strcmp(cfg.synthetic.orientation_mode,'free'), cfg.normalization.orientation = 'free';
 else, cfg.normalization.orientation = 'scalar'; end
-ws = warning('off','eegsl:Normalization:ShortWindow');
-ws2 = warning('off','eegsl:Normalization:StableState');
-cleanup = onCleanup(@()warning([ws ws2])); %#ok<NASGU>
 st = rng; restore = onCleanup(@()rng(st)); %#ok<NASGU>
 rng(double(seed),'twister');
 [nop, ninfo] = eegsl.normalization.build_normalization(Y,cfg);

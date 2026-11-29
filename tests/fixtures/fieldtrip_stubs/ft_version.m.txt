@@ -1,0 +1,3 @@
+function version = ft_version()
+version = 'test-stub';
+end

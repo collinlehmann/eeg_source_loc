@@ -10,13 +10,12 @@ cfg.normalization.subsample_size = 10000;
 cfg.normalization.minimum_samples = 1000;
 cfg.normalization.seed = 31;
 
-lastwarn('');
-[op,info] = eegsl.normalization.build_normalization(X,cfg);
-[~,warningId] = lastwarn;
+[stableWarning,op,info] = capture_warning('eegsl:Normalization:StableState', ...
+    @()eegsl.normalization.build_normalization(X,cfg));
 Y = eegsl.normalization.apply_normalization(op,X);
 pointMedian = median(Y,2);
 tests.background_near_one = all(pointMedian >= 0.9 & pointMedian <= 1.25);
-tests.no_false_stable_warning = ~strcmp(warningId,'eegsl:Normalization:StableState');
+tests.no_false_stable_warning = ~stableWarning;
 tests.operator_shape = numel(op.mu) == 40 && numel(op.sigma) == 40;
 tests.shape = isequal(size(Y),[40 20000]);
 tests.positive = all(Y(:) >= 0);
@@ -24,10 +23,9 @@ tests.metadata = strcmp(info.stage,'normalization') && ~isempty(op.operator_id);
 
 elevated = X;
 elevated(1:3,1:14000) = 5*elevated(1:3,1:14000);
-lastwarn('');
-[~,stableInfo] = eegsl.normalization.build_normalization(elevated,cfg);
-[~,warningId] = lastwarn;
-tests.detects_stable_point = strcmp(warningId,'eegsl:Normalization:StableState') && ...
+[stableWarning,~,stableInfo] = capture_warning('eegsl:Normalization:StableState', ...
+    @()eegsl.normalization.build_normalization(elevated,cfg));
+tests.detects_stable_point = stableWarning && ...
     stableInfo.stable_fraction(1)>0.5 && ismember(1,stableInfo.stable_points);
 
 [opAgain,~] = eegsl.normalization.build_normalization(X,cfg);

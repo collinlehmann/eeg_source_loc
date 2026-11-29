@@ -21,5 +21,7 @@ Important contracts:
 - Reference projectors must be finite square matrices.
 - Cache read-only and overwrite modes are mutually exclusive.
 - Normalization remains opt-in.
+- SimBio transfer reuse is checked by default; `forward.require_transfer_guard`
+  can be disabled only to accept the documented recomputation risk.
 
 Module-local validators may impose additional adapter constraints. They should consume the canonical fields rather than silently redefining root semantics.

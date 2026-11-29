@@ -1,6 +1,7 @@
 function tests = test_source_space_grid()
 %TEST_SOURCE_SPACE_GRID Verify the world-coordinate lattice contracts.
 mirrorOK = true;
+latticeOK = true;
 for nx = 255:257
     dims = [nx 51 51];
     mask = ellipsoid_mask(dims,[100 20 20]);
@@ -13,9 +14,18 @@ for nx = 255:257
             insidePos,1e-9,'ByRows',true));
         dx = unique(diff(unique(insidePos(:,1))));
         mirrorOK = mirrorOK && all(abs(dx-spacing)<1e-9);
+        cfg.source.symmetry_mode = 'lattice';
+        [lattice,info] = eegsl.source.build_source_space(anatomy,[],cfg);
+        xs = unique(lattice.pos(:,1));
+        latticeOK = latticeOK && all(abs(xs+flipud(xs))<1e-9) && ...
+            all(abs(diff(xs)-spacing)<1e-9);
+        insideGrid = reshape(lattice.inside,lattice.dim);
+        expectedUnpaired = find(insideGrid & ~flip(insideGrid,1));
+        latticeOK = latticeOK && isequal(info.unpaired_points,expectedUnpaired);
     end
 end
 tests.mirror_symmetric = mirrorOK;
+tests.lattice_symmetric = latticeOK;
 
 mask = ellipsoid_mask([61 61 61],[25 20 15]);
 anatomy = fixture(mask,[61 61 61]);
@@ -31,10 +41,23 @@ tests.transform_maps_lattice = max(abs(actual(1:3,:)-expected),[],'all') < 1e-9;
 cube = fixture(true(30,30,30),[30 30 30]);
 cubeCfg = struct('source',struct('spacing_mm',3,'neighbor_continuity',true, ...
     'symmetry',false));
-cubeSpace = eegsl.source.build_source_space(cube,[],cubeCfg);
+[cubeSpace,cubeInfo] = eegsl.source.build_source_space(cube,[],cubeCfg);
 occ = reshape(cubeSpace.inside,cubeSpace.dim);
 neighbors = convn(double(occ),ones(3,3,3),'same')-double(occ);
 tests.continuity = ~occ(1,1,1) && any(occ(:)) && all(neighbors(occ)>=8);
+tests.no_symmetry_no_unpaired = isempty(cubeInfo.unpaired_points) && ...
+    strcmp(cubeInfo.midsagittal.method,'not_used');
+
+asymmetric = mask;
+asymmetric(2:6,29:33,29:33) = true;
+asymAnatomy = fixture(asymmetric,[61 61 61]);
+asymCfg = struct('source',struct('spacing_mm',3,'midsagittal_x',0, ...
+    'symmetry_mode','lattice'));
+[asymSpace,asymInfo] = eegsl.source.build_source_space(asymAnatomy,[],asymCfg);
+asymCfg.source.symmetry_mode = 'enforce';
+[~,enforcedInfo] = eegsl.source.build_source_space(asymAnatomy,[],asymCfg);
+tests.lattice_preserves_asymmetry = ~isempty(asymInfo.unpaired_points) && ...
+    all(asymSpace.pos(asymInfo.unpaired_points,1)<0) && isempty(enforcedInfo.unpaired_points);
 
 derived = eegsl.source.build_source_space(anatomy,[], ...
     struct('source',struct('spacing_mm',[],'target_points',3000)));

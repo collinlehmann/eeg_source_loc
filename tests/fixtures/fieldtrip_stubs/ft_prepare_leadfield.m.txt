@@ -1,0 +1,6 @@
+function leadfield = ft_prepare_leadfield(cfg)
+n = size(cfg.sourcemodel.pos,1);
+nchan = numel(cfg.elec.label);
+blocks = repmat({reshape(1:(3*nchan),nchan,3)},1,n);
+leadfield = struct('leadfield',{blocks},'received_cfg',cfg);
+end

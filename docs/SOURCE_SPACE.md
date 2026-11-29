@@ -32,8 +32,10 @@ When `cfg.source.symmetry` is enabled, the x lattice is centered on
 `cfg.source.symmetry_mode = 'lattice'`, the mask determines inside points and
 anatomical asymmetry is retained. `'enforce'` additionally intersects inside
 points with their mirrored points. `info.unpaired_points` reports unpaired inside
-indices. With symmetry disabled, the x axis uses the same origin alignment as y
-and z.
+indices only when symmetry is enabled; it is empty otherwise. In `'lattice'` mode,
+unpaired points can reflect mask asymmetry or voxel-sampling effects, including
+rounding ties in even-sized volumes. With symmetry disabled, the x axis uses the
+same origin alignment as y and z.
 
 Optional neighbor continuity operates on the source lattice rather than the
 voxel grid, applying the configured 26-neighbor threshold for the configured

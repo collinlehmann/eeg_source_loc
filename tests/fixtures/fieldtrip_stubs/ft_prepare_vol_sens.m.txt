@@ -1,0 +1,19 @@
+function [headmodel,sens] = ft_prepare_vol_sens(headmodel,sens,varargin)
+opts = struct();
+for k = 1:2:numel(varargin), opts.(varargin{k}) = varargin{k+1}; end
+headmodel.received_vol_sens_options = opts;
+switch 'simbio'
+    case 'simbio'
+        if (isfield(headmodel,'transfer') && isfield(headmodel,'elec'))
+            if ~isequal(headmodel.elec,sens)
+                error('eegsl:Tests:StubMismatch','Stub electrode mismatch.');
+            end
+        else
+            headmodel.transfer = sb_transfer(headmodel,sens);
+            headmodel.elec = sens;
+        end
+end
+if isfield(headmodel,'omit_transfer') && headmodel.omit_transfer
+    headmodel = rmfield(headmodel,'transfer');
+end
+end
