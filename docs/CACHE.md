@@ -19,6 +19,8 @@ The hardened cache provides:
 - cache-manifest inspection;
 - explicit errors for missing, corrupt, incompatible, and mismatched artifacts.
 
+An empty `cache.root` is an error only when a cache operation is attempted.
+
 Cache location and concurrency settings are excluded from the configuration fingerprint, so moving the cache or changing lock policy does not invalidate scientific artifacts. Stage-aware artifacts fingerprint only the settings consumed by that stage, and their keys include that fingerprint. A relevant setting change therefore creates a cache miss; a configuration mismatch on load indicates tampering or corruption. Legacy artifacts saved without a stage continue to use the full configuration hash.
 
 The stage fingerprint scope is:

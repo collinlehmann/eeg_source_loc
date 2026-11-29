@@ -1,6 +1,15 @@
 function tests = test_config_contracts()
 %TEST_CONFIG_CONTRACTS Verify root-schema defaults, normalization, and errors.
+lastwarn('');
 cfg = eegsl.validate_config(struct('paradigm','resting'));
+[~,warningId] = lastwarn;
+tests.no_cache_root_warning = ~strcmp(warningId,'eegsl:Config:CacheRoot');
+tests.cache_root_still_enforced = false;
+try
+    eegsl.common.artifact_path(cfg,'k','key');
+catch err
+    tests.cache_root_still_enforced = strcmp(err.identifier,'eegsl:Cache:Root');
+end
 tests.defaults = strcmp(cfg.schema_version,'1.0') && ...
     strcmp(cfg.source.mode,'wholebrain') && strcmp(cfg.forward.engine,'simbio');
 tests.resting_default_route = isempty(cfg.noise.route);

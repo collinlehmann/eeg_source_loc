@@ -111,9 +111,6 @@ cfg.cache.cleanup_temp_files = require_logical(cfg.cache.cleanup_temp_files,'cac
 cfg.cache.lock_timeout_seconds = positive_scalar(cfg.cache.lock_timeout_seconds,'cache.lock_timeout_seconds');
 cfg.cache.stale_lock_seconds = positive_scalar(cfg.cache.stale_lock_seconds,'cache.stale_lock_seconds');
 if cfg.cache.read_only && cfg.cache.overwrite, error('eegsl:Config:CacheMode','cache.read_only and cache.overwrite cannot both be true.'); end
-if cfg.cache.enabled && isempty(cfg.cache.root)
-    warning('eegsl:Config:CacheRoot','Caching is enabled but cache.root is empty; cache operations will fail until configured.');
-end
 cfg.progress.enabled = require_logical(cfg.progress.enabled,'progress.enabled');
 cfg.progress.interval_seconds = nonnegative_scalar(cfg.progress.interval_seconds,'progress.interval_seconds');
 
