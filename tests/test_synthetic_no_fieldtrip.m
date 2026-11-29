@@ -15,7 +15,7 @@ tests.fieldtrip_absent = ~eegsl.common.has_fieldtrip();
 [cfg, root] = synthetic_e2e_cfg(5);
 cleanup = onCleanup(@()rmdir(root,'s')); %#ok<NASGU>
 cfg.forward.require_fieldtrip = false;
-r = eegsl.validate_synthetic_e2e(cfg);
+r = run_synthetic_e2e_test(cfg);
 tests.runs = isfield(r,'metrics') && isfinite(r.metrics.sensor_rmse);
 tests.provenance_flag = ~r.provenance.fieldtrip_required;
 

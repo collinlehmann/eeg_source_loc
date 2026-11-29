@@ -5,8 +5,8 @@ tol = 1e-9;
 [cfg, root] = synthetic_e2e_cfg(7);
 cleanup = onCleanup(@()rmdir(root,'s')); %#ok<NASGU>
 
-r1 = eegsl.validate_synthetic_e2e(cfg);
-r2 = eegsl.validate_synthetic_e2e(cfg);
+r1 = run_synthetic_e2e_test(cfg);
+r2 = run_synthetic_e2e_test(cfg);
 
 tests.cold_all_miss = r1.cache.hits == 0 && r1.cache.misses == 7;
 tests.warm_all_hit = r2.cache.hits == 7 && r2.cache.misses == 0;
@@ -28,13 +28,13 @@ tests.leadfield_labels = isequal(r1.synthetic.leadfield.label, ...
     arrayfun(@(k)sprintf('E%d',k),1:cfg.synthetic.n_channels,'UniformOutput',false)');
 
 cfg.normalization.enabled = true;
-r3 = eegsl.validate_synthetic_e2e(cfg);
+r3 = run_synthetic_e2e_test(cfg);
 tests.normalization_opt_in = isfield(r3,'normalization') && r3.cache.misses == 1 && r3.cache.hits == 7;
 
 cfg.synthetic.orientation_mode = 'scalar';
 cfg.synthetic.sensor_orientation = 'samples_by_channels';
 cfg.synthetic.source_orientation = 'samples_by_components';
-r4 = eegsl.validate_synthetic_e2e(cfg);
+r4 = run_synthetic_e2e_test(cfg);
 tests.scalar_dims = size(r4.inverse.estimate,1) == cfg.synthetic.n_sources && ...
     isequal(size(r4.synthetic.sensor_data),[cfg.synthetic.n_samples cfg.synthetic.n_channels]) && ...
     isequal(size(r4.synthetic.source_data),[cfg.synthetic.n_samples cfg.synthetic.n_sources]);
@@ -48,7 +48,7 @@ tests.invalid_deep_source = error_id(@()eegsl.validate_config(bad), ...
 
 corruptCfg = cfg;
 corruptCfg.synthetic.seed = 44;
-rCorrupt = eegsl.validate_synthetic_e2e(corruptCfg);
+rCorrupt = run_synthetic_e2e_test(corruptCfg);
 stageIdx = find(cellfun(@(x)strcmp(x.stage,'sensor_data'),rCorrupt.cache.stages),1);
 sensorKey = rCorrupt.cache.stages{stageIdx}.key;
 [badSensor,metadata] = eegsl.common.load_artifact(corruptCfg,'synthetic',sensorKey);
@@ -58,7 +58,7 @@ eegsl.common.save_artifact(corruptCfg,'synthetic',sensorKey,badSensor,metadata, 
     'synthetic.sensor_data');
 caught = false;
 try
-    eegsl.validate_synthetic_e2e(corruptCfg);
+    run_synthetic_e2e_test(corruptCfg);
 catch err
     caught = strcmp(err.identifier,'eegsl:Synthetic:DimensionMismatch');
 end
@@ -68,11 +68,19 @@ avgCfg = cfg;
 avgCfg.noise.route = 'uniform_null';
 avgCfg.reference.projector = eye(cfg.synthetic.n_channels)- ...
     ones(cfg.synthetic.n_channels)/cfg.synthetic.n_channels;
-avgResult = eegsl.validate_synthetic_e2e(avgCfg);
+avgResult = run_synthetic_e2e_test(avgCfg);
 N = avgResult.inverse.noise_covariance;
 tests.uniform_null_avgref = isfinite(avgResult.metrics.sensor_rmse) && ...
     isfinite(avgResult.metrics.localization_error) && ...
     norm(N*ones(cfg.synthetic.n_channels,1)) <= 1e-9*norm(N);
+
+warnCfg = cfg; warnCfg.cache.enabled = false;
+warnCfg.noise.route = 'diagonal';
+tests.synthetic_noise_warning_visible = capture_warning('eegsl:Noise:DiagonalResting', ...
+    @()eegsl.validate_synthetic_e2e(warnCfg));
+warnCfg.noise.route = 'uniform_null';
+tests.synthetic_normalization_warning_visible = capture_warning('eegsl:Normalization:ShortWindow', ...
+    @()eegsl.validate_synthetic_e2e(warnCfg));
 
 assert_test_checks(tests,'test_synthetic_e2e');
 tests.all_passed = true;

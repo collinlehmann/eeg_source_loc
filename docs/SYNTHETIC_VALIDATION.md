@@ -19,6 +19,7 @@ The pipeline runs synthetic source-space generation, lead-field generation,
 source simulation, sensor projection and noise, noise-covariance estimation,
 wMNE construction/application, and optional normalization. Its stage-scoped
 cache keys allow unrelated config changes to reuse artifacts.
+Noise-covariance and normalization warnings are surfaced to the caller.
 
 `eegsl.run_synthetic_validation(cfg)` remains temporarily as a deprecated alias;
 it warns with `eegsl:Deprecated:RunSyntheticValidation` and calls

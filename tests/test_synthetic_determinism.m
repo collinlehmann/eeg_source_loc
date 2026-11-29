@@ -6,9 +6,9 @@ tol = 1e-9;
 [cfgC, rootC] = synthetic_e2e_cfg(12);
 cleanup = onCleanup(@()cellfun(@(r)rmdir(r,'s'),{rootA,rootB,rootC})); %#ok<NASGU>
 
-a = eegsl.validate_synthetic_e2e(cfgA);
-b = eegsl.validate_synthetic_e2e(cfgB);
-c = eegsl.validate_synthetic_e2e(cfgC);
+a = run_synthetic_e2e_test(cfgA);
+b = run_synthetic_e2e_test(cfgB);
+c = run_synthetic_e2e_test(cfgC);
 
 tests.same_seed_sources = norm(a.synthetic.sources - b.synthetic.sources,'fro') < tol;
 tests.same_seed_sensor = norm(a.synthetic.sensor_noisy - b.synthetic.sensor_noisy,'fro') < tol;
