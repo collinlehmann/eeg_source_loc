@@ -5,8 +5,7 @@ The following remain intentionally configurable or adapter-only rather than sile
 - Exact FieldTrip API fields for the installed release.
 - Verify the installed FieldTrip release's SimBio transfer reuse, electrode pairing,
   option signatures, and sphere-model gated test in MATLAB.
-- Confirm where the installed DUNEuro adapter stores its transfer matrix in the
-  linked head model and how it validates electrode pairing.
+- Implement a DUNEuro behavioral probe analogous to SimBio's, scaling `eeg_transfer`.
 - FreeSurfer command names and DTI-joint thalamic module availability.
 - Lead-DBS atlas selection, warp method, licensing, and QC thresholds.
 - PETRA registration backend (SPM versus ANTs), registration QC thresholds, N4 availability, and conductivity values.

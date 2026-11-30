@@ -50,6 +50,14 @@ relabeling an existing transfer with different electrodes. The link's
 `cfg.forward.transfer_electrode_id` to require an additional match.
 Every field difference is a mismatch. MATLAB serialization can change between
 releases, so a cached linked model may fail pairing after an upgrade; re-link it.
+Never strip `eegsl_transfer_electrode_id` or cache a linked model without it.
+
+| Engine | Upstream reuse behavior | Project protection |
+|---|---|---|
+| SimBio | Checks electrode labels and positions | Pairing stamp also checks the full struct |
+| DUNEuro | Reuses `eeg_transfer` without an electrode check | Pairing stamp is the only electrode check |
+
+These are upstream behaviors; verify the installed release.
 
 For SimBio, `check_transfer_guard` recognizes the known transfer-reuse pattern in
 the installed `ft_prepare_vol_sens` source, and `build_leadfield` rejects an

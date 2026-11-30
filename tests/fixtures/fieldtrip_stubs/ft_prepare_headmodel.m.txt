@@ -1,4 +1,5 @@
 function headmodel = ft_prepare_headmodel(cfg,mesh)
 headmodel = mesh;
+if ~isfield(headmodel,'type'), headmodel.type = cfg.method; end
 headmodel.received_cfg = cfg;
 end
