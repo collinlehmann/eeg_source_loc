@@ -1,0 +1,8 @@
+function [model,sens] = ft_prepare_vol_sens(model,sens,varargin) %#ok<INUSD>
+if ~isfield(model,'transfer')
+    model.transfer = sb_transfer(model,sens);
+    model.elec = sens;
+elseif norm(model.transfer-2*eye(size(model.transfer)),'fro') < 1e-10
+    model.transfer = 1.5*eye(size(model.transfer));
+end
+end

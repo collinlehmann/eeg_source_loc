@@ -1,0 +1,4 @@
+function available = ft_hastoolbox(~,~,~)
+mode = getappdata(0,'eegsl_test_fieldtrip_mode');
+available = ~strcmp(mode,'simbio_unavailable');
+end

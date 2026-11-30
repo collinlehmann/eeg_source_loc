@@ -1,0 +1,4 @@
+function version = ft_version()
+error('stub:VersionFailed','Alternate FieldTrip version failure.');
+version = ''; %#ok<UNRCH>
+end

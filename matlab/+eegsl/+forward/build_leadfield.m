@@ -74,14 +74,19 @@ switch engine
             switch fcfg.transfer_reuse_policy
                 case 'require_validated'
                     if ~strcmp(status,'validated')
+                        reason = validation_failure_reason(record);
                         error('eegsl:Forward:TransferNotValidated', ...
-                            ['FieldTrip transfer reuse is %s. Run eegsl.forward.validate_fieldtrip_install(cfg), ' ...
-                             'or set forward.transfer_reuse_policy to allow_unvalidated to accept possible recomputation.'],status);
+                            ['FieldTrip transfer reuse is %s. %s Run ' ...
+                             'eegsl.forward.validate_fieldtrip_install(cfg), or set ' ...
+                             'forward.transfer_reuse_policy to allow_unvalidated to accept possible recomputation.'], ...
+                            status,reason);
                     end
                 case 'allow_unvalidated'
                     if ~strcmp(status,'validated')
+                        reason = validation_failure_reason(record);
                         warning('eegsl:Forward:TransferUnvalidated', ...
-                            'Proceeding without validated FieldTrip transfer reuse (status: %s).',status);
+                            'Proceeding without validated FieldTrip transfer reuse (status: %s). %s', ...
+                            status,reason);
                     end
                 otherwise
                     error('eegsl:Config:Enum','Invalid forward.transfer_reuse_policy.');
@@ -215,6 +220,64 @@ if exist('ft_prepare_leadfield','file') ~= 2
     error('eegsl:Forward:MissingFieldTrip', ...
         'FieldTrip is required for the FEM lead-field path.');
 end
+end
+function reason = validation_failure_reason(record)
+details = {};
+if isstruct(record) && isscalar(record)
+    if isfield(record,'status')
+        value = scalar_text(record.status);
+        if ~isempty(value), details{end+1} = ['record status ' value]; end %#ok<AGROW>
+    end
+    if isfield(record,'error') && isstruct(record.error) && isscalar(record.error)
+        identifier = '';
+        message = '';
+        if isfield(record.error,'identifier'), identifier = scalar_text(record.error.identifier); end
+        if isfield(record.error,'message'), message = scalar_text(record.error.message); end
+        if ~isempty(identifier) && ~isempty(message)
+            details{end+1} = [identifier ': ' message]; %#ok<AGROW>
+        elseif ~isempty(identifier)
+            details{end+1} = identifier; %#ok<AGROW>
+        elseif ~isempty(message)
+            details{end+1} = message; %#ok<AGROW>
+        end
+    end
+    if isfield(record,'probe') && isstruct(record.probe) && isscalar(record.probe)
+        for field = {'reuse','mismatch'}
+            name = field{1};
+            if isfield(record.probe,name)
+                value = scalar_text(record.probe.(name));
+                if ~isempty(value), details{end+1} = ['probe ' name ' ' value]; end %#ok<AGROW>
+            end
+        end
+        if isfield(record.probe,'mismatch_error') && ...
+                isstruct(record.probe.mismatch_error) && isscalar(record.probe.mismatch_error)
+            identifier = '';
+            message = '';
+            if isfield(record.probe.mismatch_error,'identifier')
+                identifier = scalar_text(record.probe.mismatch_error.identifier);
+            end
+            if isfield(record.probe.mismatch_error,'message')
+                message = scalar_text(record.probe.mismatch_error.message);
+            end
+            if ~isempty(identifier) && ~isempty(message)
+                details{end+1} = ['mismatch error ' identifier ': ' message]; %#ok<AGROW>
+            elseif ~isempty(identifier)
+                details{end+1} = ['mismatch error ' identifier]; %#ok<AGROW>
+            elseif ~isempty(message)
+                details{end+1} = ['mismatch error ' message]; %#ok<AGROW>
+            end
+        end
+    end
+end
+if isempty(details)
+    reason = 'No validation details were recorded.';
+else
+    reason = ['Validation details: ' strjoin(details,'; ') '.'];
+end
+end
+function value = scalar_text(value)
+if isstring(value) && isscalar(value), value = char(value); end
+if ~ischar(value) || size(value,1) > 1, value = ''; end
 end
 function keys = cache_keys(fcfg)
 keys = struct();

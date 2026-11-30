@@ -8,6 +8,29 @@ if nargin >= 1 && (ischar(cfg) || (isstring(cfg) && isscalar(cfg)))
         case 'clear'
             records = containers.Map('KeyType','char','ValueType','any');
             status = 'cleared';
+        case 'snapshot'
+            snapshotKeys = sort(keys(records));
+            record = struct();
+            record.schema_version = 1;
+            record.keys = snapshotKeys;
+            record.values = values(records,snapshotKeys);
+            status = 'snapshotted';
+        case 'restore'
+            if nargin < 2 || ~isstruct(value) || ~isscalar(value) || ...
+                    ~isfield(value,'schema_version') || ~isequal(value.schema_version,1) || ...
+                    ~isfield(value,'keys') || ~iscell(value.keys) || ...
+                    ~isfield(value,'values') || ~iscell(value.values) || ...
+                    numel(value.keys) ~= numel(value.values)
+                error('eegsl:Forward:ValidationSnapshot','Invalid FieldTrip validation snapshot.');
+            end
+            records = containers.Map('KeyType','char','ValueType','any');
+            for k = 1:numel(value.keys)
+                if ~ischar(value.keys{k}) || isempty(value.keys{k})
+                    error('eegsl:Forward:ValidationSnapshot','Snapshot keys must be nonempty character vectors.');
+                end
+                records(value.keys{k}) = value.values{k};
+            end
+            status = 'restored';
         case 'store'
             if nargin < 2 || ~isstruct(value) || ~isfield(value,'install') || ...
                     ~isfield(value.install,'key') || isempty(value.install.key) || ...

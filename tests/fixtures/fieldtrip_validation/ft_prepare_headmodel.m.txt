@@ -1,0 +1,7 @@
+function headmodel = ft_prepare_headmodel(cfg,mesh)
+if strcmp(getappdata(0,'eegsl_test_fieldtrip_mode'),'headmodel_error')
+    error('stub:HeadmodelFailed','Simulated head-model failure.');
+end
+headmodel = mesh;
+headmodel.type = cfg.method;
+end

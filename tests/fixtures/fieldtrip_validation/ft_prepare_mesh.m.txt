@@ -1,0 +1,51 @@
+function mesh = ft_prepare_mesh(cfg,seg)
+mode = getappdata(0,'eegsl_test_fieldtrip_mode');
+tissueLabels = cfg.tissue;
+if ~isfield(seg,'tissue') || ~isfield(seg,'tissuelabel') || ...
+        ~isequal(seg.tissuelabel,{'brain','skull','scalp'}) || ...
+        ~isequal(seg.dim,[33 33 33]) || ...
+        ~isequal(seg.transform,[4 0 0 -68;0 4 0 -68;0 0 4 -68;0 0 0 1]) || ...
+        ~strcmp(seg.unit,'mm') || ...
+        ~isequal(cfg.tissue,{'brain','skull','scalp'})
+    error('stub:InvalidSegmentation','Expected FieldTrip indexed segmentation.');
+end
+if ~isequal(seg.tissue(17,17,17),uint8(1)) || ...
+        ~isequal(seg.tissue(29,17,17),uint8(2)) || ...
+        ~isequal(seg.tissue(31,17,17),uint8(3)) || ...
+        ~isequal(seg.tissue(33,33,33),uint8(0)) || ...
+        any(~ismember(seg.tissue(:),uint8(0:3)))
+    error('stub:InvalidTissueRadii','Indexed tissue values do not match the probe radii.');
+end
+setappdata(0,'eegsl_test_fieldtrip_segmentation_valid',true);
+if strcmp(mode,'mesh_error')
+    error('stub:MeshFailed','Simulated mesh failure.');
+end
+if strcmp(mode,'installation_changed')
+    target = getappdata(0,'eegsl_test_fieldtrip_mutation_file');
+    fid = fopen(target,'a');
+    if fid < 0, error('stub:MutationFailed','Cannot mutate probe fixture.'); end
+    fprintf(fid,'\n%% changed during validation\n');
+    fclose(fid);
+end
+if strcmp(mode,'check_in_progress')
+    [status,record] = eegsl.forward.fieldtrip_validation_status(struct());
+    setappdata(0,'eegsl_test_fieldtrip_in_progress_seen', ...
+        strcmp(status,'failed') && strcmp(record.status,'probe_in_progress'));
+    elec = struct('elecpos',[60 0 0],'chanpos',[60 0 0], ...
+        'label',{{'test'}},'unit','mm');
+    linked = struct('transfer',1,'elec',elec, ...
+        'eegsl_transfer_electrode_id',eegsl.common.content_hash(elec));
+    source = struct('pos',[0 0 0],'inside',true,'unit','mm');
+    validationCfg = eegsl.default_config();
+    validationCfg.forward.engine = 'simbio';
+    try
+        eegsl.forward.build_leadfield(linked,elec,source,validationCfg);
+        rejected = false;
+    catch err
+        rejected = strcmp(err.identifier,'eegsl:Forward:TransferNotValidated') && ...
+            contains(err.message,'probe_in_progress');
+    end
+    setappdata(0,'eegsl_test_in_progress_gate_closed',rejected);
+end
+mesh = struct('hex',ones(1,8),'unit','mm','tissuelabel',{tissueLabels});
+end
