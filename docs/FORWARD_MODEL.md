@@ -73,7 +73,7 @@ that every other file or environment dependency is unchanged. If `ft_version`
 fails, its error is retained in the fingerprint record and a warning is emitted once
 per distinct message; call
 `eegsl.forward.fieldtrip_install_fingerprint('reset_warnings')` to reset that warning
-history.
+history without probing the installation.
 
 The default `cfg.forward.transfer_reuse_policy = 'require_validated'` requires a
 passing record for the current fingerprint. `'allow_unvalidated'` warns and accepts

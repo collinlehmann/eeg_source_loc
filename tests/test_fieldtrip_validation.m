@@ -209,7 +209,9 @@ originalPath = path;
 addpath(versionDir,'-begin');
 clear('ft_prepare_vol_sens','ft_version');
 rehash;
-eegsl.forward.fieldtrip_install_fingerprint('reset_warnings');
+[resetActionWarning,resetActionOutput] = capture_warning('eegsl:Forward:FieldTripVersion', ...
+    @()eegsl.forward.fieldtrip_install_fingerprint('reset_warnings'));
+tests.version_warning_reset_only = ~resetActionWarning && isempty(resetActionOutput);
 [firstWarning,first] = capture_warning('eegsl:Forward:FieldTripVersion', ...
     @()eegsl.forward.fieldtrip_install_fingerprint());
 [secondWarning,second] = capture_warning('eegsl:Forward:FieldTripVersion', ...

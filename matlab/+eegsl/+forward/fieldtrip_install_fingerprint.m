@@ -11,6 +11,8 @@ if isempty(versionWarnings)
 end
 if strcmp(action,'reset_warnings')
     versionWarnings = containers.Map('KeyType','char','ValueType','logical');
+    fp = [];
+    return;
 elseif ~isempty(action)
     error('eegsl:Forward:FingerprintAction','Unknown fingerprint action: %s.',action);
 end
