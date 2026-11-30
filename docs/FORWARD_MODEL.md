@@ -59,14 +59,24 @@ Never strip `eegsl_transfer_electrode_id` or cache a linked model without it.
 
 These are upstream behaviors; verify the installed release.
 
-For SimBio, `check_transfer_guard` recognizes the known transfer-reuse pattern in
-the installed `ft_prepare_vol_sens` source, and `build_leadfield` rejects an
-unrecognized pattern by default. This is a conservative source check, not proof of
-runtime behavior; inspect and test the installed FieldTrip release before using FEM.
-Setting `cfg.forward.require_transfer_guard = false` accepts a possible costly
-recomputation and emits a warning. FieldTrip's
+## FieldTrip installation validation
+
+Before SimBio lead fields, run `eegsl.forward.validate_fieldtrip_install(cfg)` on
+each analysis machine with FieldTrip and SimBio on the path. It builds a small FEM
+model, doubles its linked transfer matrix, and compares lead fields to detect reuse;
+it also moves an electrode to detect silent stale reuse. Ambiguous results fail
+closed. The result is stored in the session and, if enabled and configured, under
+`cache.root`. Its key fingerprints MATLAB and FieldTrip versions and selected source
+and SimBio implementation files; paths are not part of the key. It is not a proof
+that every other file or environment dependency is unchanged.
+
+The default `cfg.forward.transfer_reuse_policy = 'require_validated'` requires a
+passing record for the current fingerprint. `'allow_unvalidated'` warns and accepts
+the possibility of multi-hour recomputation. Validation is never launched implicitly.
+`check_transfer_guard` remains an informational source-layout diagnostic only.
+FieldTrip's
 [reference](https://www.fieldtriptoolbox.org/reference/forward/ft_prepare_vol_sens)
 documents the name/value signature; [bug 3442](https://bugzilla.fieldtriptoolbox.org/bug/3442)
 and this [2019 discussion](https://mailman.science.ru.nl/pipermail/fieldtrip/2019-February/012830.html)
 describe the historical recomputation issue. Current upstream source handles reuse
-within `ft_prepare_vol_sens`; the installed version remains to be verified.
+within `ft_prepare_vol_sens`; the installed version is checked by the probe.

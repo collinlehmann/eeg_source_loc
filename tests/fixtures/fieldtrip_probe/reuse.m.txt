@@ -1,0 +1,10 @@
+function [model,sens] = ft_prepare_vol_sens(model,sens,varargin) %#ok<INUSD>
+if isfield(model,'transfer')
+    if ~isequal(model.elec,sens)
+        error('stub:ElectrodeMismatch','Electrode mismatch.');
+    end
+else
+    model.transfer = sb_transfer(model,sens);
+    model.elec = sens;
+end
+end

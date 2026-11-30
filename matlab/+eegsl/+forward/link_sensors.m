@@ -5,6 +5,7 @@ function [linked, elecProjected, info] = link_sensors(headmodel, elec, cfg)
 %   are performed here.
 if nargin < 3, cfg = struct(); end
 reject_legacy_fieldtrip(cfg);
+eegsl.common.reject_legacy_forward_config(cfg);
 if isempty(headmodel) || isempty(elec)
     error('eegsl:Forward:MissingInput','headmodel and elec are required.');
 end

@@ -2,6 +2,7 @@ function cfg = validate_config(cfg)
 %VALIDATE_CONFIG Validate and normalize the canonical root configuration.
 if nargin == 0 || isempty(cfg), cfg = struct(); end
 if ~isstruct(cfg), error('eegsl:Config:Type','cfg must be a struct.'); end
+eegsl.common.reject_legacy_forward_config(cfg);
 cfg = merge_struct(eegsl.default_config(),cfg);
 
 cfg.schema_version = require_text(cfg.schema_version,'schema_version');
@@ -55,7 +56,8 @@ cfg.source.cortical_representation = normalize_enum(cfg.source.cortical_represen
 cfg.forward.engine = normalize_enum(cfg.forward.engine,'forward.engine',{'simbio','duneuro','analytic'},false);
 cfg.forward.orientation = normalize_enum(cfg.forward.orientation,'forward.orientation',{'auto','free','fixed','surface-normal'},false);
 cfg.forward.require_fieldtrip = require_logical(cfg.forward.require_fieldtrip,'forward.require_fieldtrip');
-cfg.forward.require_transfer_guard = require_logical(cfg.forward.require_transfer_guard,'forward.require_transfer_guard');
+cfg.forward.transfer_reuse_policy = normalize_enum(cfg.forward.transfer_reuse_policy, ...
+    'forward.transfer_reuse_policy',{'require_validated','allow_unvalidated'},true);
 cfg.forward.transfer_electrode_id = optional_text(cfg.forward.transfer_electrode_id,'forward.transfer_electrode_id');
 for fieldtripStage = {'headmodel','vol_sens','leadfield'}
     if ~isstruct(cfg.forward.fieldtrip.(fieldtripStage{1}))

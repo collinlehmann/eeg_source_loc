@@ -4,6 +4,7 @@ function [leadfield, info] = build_leadfield(linked, elec, sourcemodel, cfg)
 %   the caller supplies a prepared lead field or a custom builder callback.
 if nargin < 4, cfg = struct(); end
 reject_legacy_fieldtrip(cfg);
+eegsl.common.reject_legacy_forward_config(cfg);
 if isempty(sourcemodel)
     error('eegsl:Forward:MissingSourceModel','sourcemodel is required.');
 end
@@ -37,6 +38,7 @@ end
 
 t0 = tic;
 guard = struct('found',false,'file','','line',NaN,'fieldtrip_available',false);
+validation = struct('status','not_applicable','install_key','','probe',[]);
 switch engine
     case {'simbio','duneuro'}
         require_fieldtrip(fcfg);
@@ -44,23 +46,47 @@ switch engine
             error('eegsl:Forward:MissingFieldTrip','ft_prepare_leadfield is required.');
         end
         if strcmp(engine,'simbio')
-            guard = eegsl.forward.check_transfer_guard();
-            if ~guard.found && fcfg.require_transfer_guard
-                error('eegsl:Forward:TransferGuardMissing', ...
-                    ['FieldTrip transfer reuse was not recognized; ft_prepare_leadfield may ' ...
-                     'rebuild the transfer matrix for hours. Set cfg.forward.require_transfer_guard ' ...
-                     'to false only after accepting this risk.']);
-            end
-            if ~guard.found
-                warning('eegsl:Forward:TransferGuardBypassed', ...
-                    'FieldTrip transfer reuse was not recognized; recomputation may occur.');
+            try
+                guard = eegsl.forward.check_transfer_guard();
+            catch err
+                warning('eegsl:Forward:TransferGuardDiagnostic', ...
+                    'Could not inspect FieldTrip source: %s',err.message);
             end
             if ~isfield(linked,'transfer') || isempty(linked.transfer)
                 error('eegsl:Forward:MissingTransfer', ...
                     'Pass the linked head model returned by link_sensors.');
             end
+        elseif ~isfield(linked,'eeg_transfer') || isempty(linked.eeg_transfer)
+            error('eegsl:Forward:MissingTransfer', ...
+                'Pass the DUNEuro linked head model returned by link_sensors.');
         end
         eegsl.forward.assert_transfer_pairing(linked,elec,fcfg.transfer_electrode_id);
+        if strcmp(engine,'simbio')
+            [status,record] = eegsl.forward.fieldtrip_validation_status(cfg);
+            validation.status = status;
+            if ~isempty(record)
+                validation.install_key = record.install.key;
+                if isfield(record,'probe'), validation.probe = record.probe; end
+            else
+                fp = eegsl.forward.fieldtrip_install_fingerprint();
+                validation.install_key = fp.key;
+            end
+            switch fcfg.transfer_reuse_policy
+                case 'require_validated'
+                    if ~strcmp(status,'validated')
+                        error('eegsl:Forward:TransferNotValidated', ...
+                            ['FieldTrip transfer reuse is %s. Run eegsl.forward.validate_fieldtrip_install(cfg), ' ...
+                             'or set forward.transfer_reuse_policy to allow_unvalidated to accept possible recomputation.'],status);
+                    end
+                case 'allow_unvalidated'
+                    if ~strcmp(status,'validated')
+                        warning('eegsl:Forward:TransferUnvalidated', ...
+                            'Proceeding without validated FieldTrip transfer reuse (status: %s).',status);
+                    end
+                otherwise
+                    error('eegsl:Config:Enum','Invalid forward.transfer_reuse_policy.');
+            end
+        end
         leadfield = eegsl.forward.call_prepare_leadfield(linked,elec,sourcemodel,fcfg.fieldtrip.leadfield);
     case 'analytic'
         if ~isempty(analyticCfg.leadfield)
@@ -96,7 +122,8 @@ info = eegsl.common.provenance('leadfield',struct( ...
     'engine',engine,'elapsed_seconds',elapsed,'orientation',orientation, ...
     'cache_keys',keys, ...
     'source_space_id',leadfield.source_space_id, ...
-    'leadfield_id',leadfield.leadfield_id,'transfer_guard',guard));
+    'leadfield_id',leadfield.leadfield_id,'transfer_guard',guard, ...
+    'transfer_validation',validation));
 end
 
 function orientation = resolve_orientation(sourcemodel,fcfg)

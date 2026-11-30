@@ -1,0 +1,4 @@
+function [model,sens] = ft_prepare_vol_sens(model,sens,varargin) %#ok<INUSD>
+model.transfer = sb_transfer(model,sens);
+model.elec = sens;
+end

@@ -21,6 +21,8 @@ switch stage
         parts = normalization_core(cfg);
     case 'petra'
         parts = cfg.petra;
+    case 'fieldtrip_validation'
+        parts = struct('schema_version',1);
     case {'synthetic.source_space','synthetic.leadfield','synthetic.sources', ...
             'synthetic.sensor_data','synthetic.source_estimate'}
         parts = synthetic_core(cfg.synthetic);

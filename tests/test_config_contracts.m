@@ -13,17 +13,25 @@ end
 tests.defaults = strcmp(cfg.schema_version,'1.0') && ...
     strcmp(cfg.source.mode,'wholebrain') && strcmp(cfg.forward.engine,'simbio');
 tests.resting_default_route = isempty(cfg.noise.route);
-tests.transfer_guard_defaults = cfg.forward.require_transfer_guard && ...
+tests.transfer_guard_defaults = strcmp(cfg.forward.transfer_reuse_policy,'require_validated') && ...
     isempty(cfg.forward.transfer_electrode_id);
 
 caught = false;
 try
     eegsl.validate_config(struct('paradigm','resting','forward', ...
-        struct('require_transfer_guard',2)));
+        struct('transfer_reuse_policy','invalid')));
 catch err
-    caught = strcmp(err.identifier,'eegsl:Config:Logical');
+    caught = strcmp(err.identifier,'eegsl:Config:Enum');
 end
 tests.invalid_transfer_guard = caught;
+caught = false;
+try
+    eegsl.validate_config(struct('paradigm','resting','forward', ...
+        struct('require_transfer_guard',true)));
+catch err
+    caught = strcmp(err.identifier,'eegsl:Config:RenamedField');
+end
+tests.renamed_config_field = caught;
 
 task = eegsl.validate_config(struct('paradigm','task', ...
     'noise',struct('route','baseline','baseline',[-0.2 0])));
