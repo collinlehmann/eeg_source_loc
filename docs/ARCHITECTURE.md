@@ -17,3 +17,7 @@ All precompute functions return provenance metadata. Apply functions are deliber
 `ProgressLogger.event` is reserved for unthrottled stage events and errors.
 
 The package is designed to run without FieldTrip or external command-line tools for unit testing. Adapters detect missing dependencies and report actionable errors.
+
+`tests/run_tests` reports whole-suite and partial skips separately. Skipped suites
+count as passed when they return `all_passed=true`; the final summary states both
+the number passed (including skips) and the number of suites with skip metadata.

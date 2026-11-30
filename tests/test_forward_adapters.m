@@ -96,7 +96,9 @@ tests.guard_options_not_in_keys = isequal(keys,guardKeys);
 stubDir = install_stubs('fieldtrip_stubs', ...
     {'ft_prepare_headmodel','ft_prepare_vol_sens','ft_prepare_leadfield','ft_version','sb_transfer'});
 stubCleanup = onCleanup(@()remove_stubs(stubDir)); %#ok<NASGU>
-validationCleanup = onCleanup(@()eegsl.forward.fieldtrip_validation_status('clear')); %#ok<NASGU>
+[~,validationState] = eegsl.forward.fieldtrip_validation_status('snapshot');
+validationCleanup = onCleanup(@()eegsl.forward.fieldtrip_validation_status( ...
+    'restore',validationState)); %#ok<NASGU>
 clear('ft_prepare_headmodel','ft_prepare_vol_sens','ft_prepare_leadfield','ft_version','sb_transfer');
 rehash;
 fp = eegsl.forward.fieldtrip_install_fingerprint();
@@ -158,7 +160,8 @@ unsafeCleanup = onCleanup(@()remove_stubs(unsafeDir)); %#ok<NASGU>
 clear('ft_prepare_vol_sens');
 rehash;
 unsafeGuard = eegsl.forward.check_transfer_guard();
-tests.unsafe_guard_diagnostic = ~unsafeGuard.found && ...
+tests.unsafe_guard_diagnostic = ~unsafeGuard.found;
+tests.unsafe_install_requires_validation = ...
     error_id(@()eegsl.forward.build_leadfield(stubLinked,stubProjected,stubSource,partialCfg), ...
     'eegsl:Forward:TransferNotValidated');
 bypassCfg = partialCfg; bypassCfg.forward.transfer_reuse_policy = 'allow_unvalidated';
@@ -168,7 +171,7 @@ tests.guard_override_warns = bypassWarning && isfield(bypassLf,'leadfield');
 fp = eegsl.forward.fieldtrip_install_fingerprint();
 eegsl.forward.fieldtrip_validation_status('store',struct('install',fp,'passed',true,'probe',[]));
 [~,unsafeInfo] = eegsl.forward.build_leadfield(stubLinked,stubProjected,stubSource,partialCfg);
-tests.guard_not_gate = ~unsafeInfo.transfer_guard.found && ...
+tests.unsafe_guard_not_gate = ~unsafeInfo.transfer_guard.found && ...
     strcmp(unsafeInfo.transfer_validation.status,'validated');
 
 assert_test_checks(tests,'test_forward_adapters');

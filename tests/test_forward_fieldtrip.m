@@ -1,5 +1,8 @@
 function tests = test_forward_fieldtrip()
 %TEST_FORWARD_FIELDTRIP Exercise option forwarding with a small sphere model.
+[~,validationState] = eegsl.forward.fieldtrip_validation_status('snapshot');
+cleanup = onCleanup(@()eegsl.forward.fieldtrip_validation_status( ...
+    'restore',validationState)); %#ok<NASGU>
 if ~eegsl.common.has_fieldtrip()
     tests.skipped = true;
     tests.skip_reason = 'FieldTrip is not available.';
@@ -23,7 +26,7 @@ tests.leadfield_options_forwarded = numel(blocks)==3 && ...
     all(cellfun(@(x)isequal(size(x),[3 3]),blocks));
 if exist('ft_hastoolbox','file') == 2 && ft_hastoolbox('simbio',0,1)
     root = tempname; mkdir(root);
-    cleanup = onCleanup(@()cleanup_validation(root)); %#ok<NASGU>
+    cleanup = onCleanup(@()cleanup_validation(root,validationState)); %#ok<NASGU>
     cfg = eegsl.default_config();
     cfg.paradigm = 'resting';
     cfg.cache.root = root;
@@ -45,13 +48,15 @@ if exist('ft_hastoolbox','file') == 2 && ft_hastoolbox('simbio',0,1)
     end
 else
     fprintf('SimBio probe skipped: SimBio unavailable.\n');
+    skipNotes = {'SimBio-specific probe skipped: SimBio is unavailable.'};
 end
 assert_test_checks(tests,'test_forward_fieldtrip');
 tests.skipped = false;
+if exist('skipNotes','var'), tests.skip_notes = skipNotes; end
 tests.all_passed = true;
 end
 
-function cleanup_validation(root)
-eegsl.forward.fieldtrip_validation_status('clear');
+function cleanup_validation(root,validationState)
+eegsl.forward.fieldtrip_validation_status('restore',validationState);
 if isfolder(root), rmdir(root,'s'); end
 end

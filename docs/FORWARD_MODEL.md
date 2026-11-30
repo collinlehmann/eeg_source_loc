@@ -63,17 +63,25 @@ These are upstream behaviors; verify the installed release.
 
 Before SimBio lead fields, run `eegsl.forward.validate_fieldtrip_install(cfg)` on
 each analysis machine with FieldTrip and SimBio on the path. It builds a small FEM
-model, doubles its linked transfer matrix, and compares lead fields to detect reuse;
+model from an indexed FieldTrip segmentation (`tissue` plus `tissuelabel`), doubles
+its linked transfer matrix, and compares lead fields to detect reuse;
 it also moves an electrode to detect silent stale reuse. Ambiguous results fail
 closed. The result is stored in the session and, if enabled and configured, under
 `cache.root`. Its key fingerprints MATLAB and FieldTrip versions and selected source
 and SimBio implementation files; paths are not part of the key. It is not a proof
-that every other file or environment dependency is unchanged.
+that every other file or environment dependency is unchanged. If `ft_version`
+fails, its error is retained in the fingerprint record and a warning is emitted once
+per distinct message; call
+`eegsl.forward.fieldtrip_install_fingerprint('reset_warnings')` to reset that warning
+history.
 
 The default `cfg.forward.transfer_reuse_policy = 'require_validated'` requires a
 passing record for the current fingerprint. `'allow_unvalidated'` warns and accepts
 the possibility of multi-hour recomputation. Validation is never launched implicitly.
 `check_transfer_guard` remains an informational source-layout diagnostic only.
+Gate failures include available probe and error details. The session validation
+status helper supports `snapshot` and `restore` actions so tests can leave existing
+session records intact.
 FieldTrip's
 [reference](https://www.fieldtriptoolbox.org/reference/forward/ft_prepare_vol_sens)
 documents the name/value signature; [bug 3442](https://bugzilla.fieldtriptoolbox.org/bug/3442)
