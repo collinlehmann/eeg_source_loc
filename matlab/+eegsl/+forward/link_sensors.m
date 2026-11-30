@@ -5,6 +5,7 @@ function [linked, elecProjected, info] = link_sensors(headmodel, elec, cfg)
 %   are performed here.
 if nargin < 3, cfg = struct(); end
 reject_legacy_fieldtrip(cfg);
+eegsl.common.reject_legacy_forward_config(cfg);
 if isempty(headmodel) || isempty(elec)
     error('eegsl:Forward:MissingInput','headmodel and elec are required.');
 end
@@ -23,6 +24,7 @@ t0 = tic;
 geometryId = '';
 fieldtripVersion = '';
 transferFieldChecked = false;
+transferField = '';
 switch engine
     case {'simbio','duneuro'}
         require_fieldtrip(fcfg,engine);
@@ -36,11 +38,11 @@ switch engine
                 'link_sensors requires an unlinked head model; reuse the previously linked model with its projected electrodes.');
         end
         [linked,elecProjected] = eegsl.forward.call_vol_sens(headmodel,elec,fcfg.fieldtrip.vol_sens);
-        if strcmp(engine,'simbio')
-            transferFieldChecked = true;
-            if ~isfield(linked,'transfer') || isempty(linked.transfer)
-                error('eegsl:Forward:MissingTransfer','SimBio returned no transfer matrix.');
-            end
+        if strcmp(engine,'simbio'), transferField = 'transfer';
+        else, transferField = 'eeg_transfer'; end
+        transferFieldChecked = true;
+        if ~isfield(linked,transferField) || isempty(linked.(transferField))
+            error('eegsl:Forward:MissingTransfer','%s returned no %s matrix.',engine,transferField);
         end
         geometryId = eegsl.common.content_hash(elecProjected);
         linked.eegsl_transfer_electrode_id = geometryId;
@@ -63,8 +65,8 @@ info = eegsl.common.provenance('sensor_link',struct( ...
     'engine',engine,'elapsed_seconds',elapsed, ...
     'cache_keys',cache_keys(fcfg), ...
     'electrode_id',eegsl.common.content_hash(elec), ...
-    'electrode_geometry_id',geometryId,'fieldtrip_version',fieldtripVersion, ...
-    'transfer_field_checked',transferFieldChecked));
+    'projected_electrode_id',geometryId,'fieldtrip_version',fieldtripVersion, ...
+    'transfer_field_checked',transferFieldChecked,'transfer_field',transferField));
 end
 
 function require_fieldtrip(fcfg,engine)

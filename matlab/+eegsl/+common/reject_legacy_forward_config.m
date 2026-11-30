@@ -1,0 +1,9 @@
+function reject_legacy_forward_config(cfg)
+%REJECT_LEGACY_FORWARD_CONFIG Reject the replaced transfer safety option.
+if isstruct(cfg) && isfield(cfg,'forward') && isstruct(cfg.forward) && ...
+        isfield(cfg.forward,'require_transfer_guard')
+    error('eegsl:Config:RenamedField', ...
+        ['forward.require_transfer_guard was replaced by forward.transfer_reuse_policy ' ...
+         '(''require_validated'' | ''allow_unvalidated'').']);
+end
+end

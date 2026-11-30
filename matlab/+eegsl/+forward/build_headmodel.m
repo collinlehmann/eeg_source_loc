@@ -4,6 +4,7 @@ function [headmodel, info] = build_headmodel(mesh, conductivity, cfg)
 %   to FieldTrip when available; analytic is an explicit fallback seam.
 if nargin < 3, cfg = struct(); end
 reject_legacy_fieldtrip(cfg);
+eegsl.common.reject_legacy_forward_config(cfg);
 base = eegsl.default_config();
 if isfield(cfg,'forward'), fcfg = merge_struct(base.forward,cfg.forward); else, fcfg = base.forward; end
 engine = lower(char(fcfg.engine));

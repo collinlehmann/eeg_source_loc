@@ -88,7 +88,7 @@ keysTra = eegsl.forward.forward_cache_keys(mesh,cond,elecTra,sourcemodel,cfg);
 elecTra.tra(1,1) = 2;
 keysTraChanged = eegsl.forward.forward_cache_keys(mesh,cond,elecTra,sourcemodel,cfg);
 tests.channel_transform_key = ~strcmp(keysTra.transfer_key,keysTraChanged.transfer_key);
-guardCfg = fullCfg; guardCfg.forward.require_transfer_guard = false;
+guardCfg = fullCfg; guardCfg.forward.transfer_reuse_policy = 'allow_unvalidated';
 guardCfg.forward.transfer_electrode_id = 'some-id';
 guardKeys = eegsl.forward.forward_cache_keys(mesh,cond,elec,sourcemodel,guardCfg);
 tests.guard_options_not_in_keys = isequal(keys,guardKeys);
@@ -96,8 +96,11 @@ tests.guard_options_not_in_keys = isequal(keys,guardKeys);
 stubDir = install_stubs('fieldtrip_stubs', ...
     {'ft_prepare_headmodel','ft_prepare_vol_sens','ft_prepare_leadfield','ft_version','sb_transfer'});
 stubCleanup = onCleanup(@()remove_stubs(stubDir)); %#ok<NASGU>
+validationCleanup = onCleanup(@()eegsl.forward.fieldtrip_validation_status('clear')); %#ok<NASGU>
 clear('ft_prepare_headmodel','ft_prepare_vol_sens','ft_prepare_leadfield','ft_version','sb_transfer');
 rehash;
+fp = eegsl.forward.fieldtrip_install_fingerprint();
+eegsl.forward.fieldtrip_validation_status('store',struct('install',fp,'passed',true,'probe',[]));
 stubElec = struct('elecpos',zeros(2,3),'chanpos',zeros(2,3), ...
     'label',{{'a';'b'}},'unit','mm');
 stubMesh = struct('unit','mm','tissuelabel',{{'scalp'}});
@@ -110,14 +113,21 @@ stubSource = struct('pos',[0 0 0;1 1 1],'unit','mm','orientation','free');
 tests.adapter_options_and_defaults = isequal(stubLinked.received_vol_sens_options.channel,{'a','b'}) && ...
     strcmp(stubLeadfield.received_cfg.reducerank,'no') && strcmp(stubLeadfield.received_cfg.fixedori,'no') && ...
     isequal(stubLeadfield.received_cfg.sourcemodel,stubSource) && stubLfInfo.transfer_guard.found;
-tests.transfer_metadata = strcmp(stubInfo.electrode_geometry_id,stubLinked.eegsl_transfer_electrode_id) && ...
+tests.transfer_metadata = strcmp(stubInfo.projected_electrode_id,stubLinked.eegsl_transfer_electrode_id) && ...
     strcmp(stubInfo.fieldtrip_version,'test-stub') && stubInfo.transfer_field_checked;
 duneuroCfg = partialCfg; duneuroCfg.forward.engine = 'duneuro';
-[duneuroLinked,duneuroElec,duneuroInfo] = eegsl.forward.link_sensors(stubHeadmodel,stubElec,duneuroCfg);
+duneuroHeadmodel = eegsl.forward.build_headmodel(stubMesh,struct('scalp',0.4),duneuroCfg);
+[duneuroLinked,duneuroElec,duneuroInfo] = eegsl.forward.link_sensors(duneuroHeadmodel,stubElec,duneuroCfg);
 duneuroLf = eegsl.forward.build_leadfield(duneuroLinked,duneuroElec,stubSource,duneuroCfg);
-tests.duneuro_pairing = ~duneuroInfo.transfer_field_checked && isfield(duneuroLf,'leadfield') && ...
+tests.duneuro_transfer_asserted = duneuroInfo.transfer_field_checked && ...
+    strcmp(duneuroInfo.transfer_field,'eeg_transfer') && ~isempty(duneuroLinked.eeg_transfer);
+% The DUNEuro stub reuses transfers without checking electrodes.
+tests.duneuro_pairing = isfield(duneuroLf,'leadfield') && ...
     error_id(@()eegsl.forward.build_leadfield(duneuroLinked,changed_electrode(duneuroElec), ...
     stubSource,duneuroCfg),'eegsl:Forward:TransferElectrodeMismatch');
+missingDuneuro = duneuroHeadmodel; missingDuneuro.omit_transfer = true;
+tests.duneuro_missing_transfer = error_id(@()eegsl.forward.link_sensors( ...
+    missingDuneuro,stubElec,duneuroCfg),'eegsl:Forward:MissingTransfer');
 onlyLfCfg = struct('forward',struct('engine','simbio','fieldtrip', ...
     struct('leadfield',struct('reducerank',2))));
 [linkedDefault,elecDefault] = eegsl.forward.link_sensors(stubHeadmodel,stubElec,onlyLfCfg);
@@ -148,13 +158,18 @@ unsafeCleanup = onCleanup(@()remove_stubs(unsafeDir)); %#ok<NASGU>
 clear('ft_prepare_vol_sens');
 rehash;
 unsafeGuard = eegsl.forward.check_transfer_guard();
-tests.unsafe_guard_rejected = ~unsafeGuard.found && ...
+tests.unsafe_guard_diagnostic = ~unsafeGuard.found && ...
     error_id(@()eegsl.forward.build_leadfield(stubLinked,stubProjected,stubSource,partialCfg), ...
-    'eegsl:Forward:TransferGuardMissing');
-bypassCfg = partialCfg; bypassCfg.forward.require_transfer_guard = false;
-[bypassWarning,bypassLf] = capture_warning('eegsl:Forward:TransferGuardBypassed', ...
+    'eegsl:Forward:TransferNotValidated');
+bypassCfg = partialCfg; bypassCfg.forward.transfer_reuse_policy = 'allow_unvalidated';
+[bypassWarning,bypassLf] = capture_warning('eegsl:Forward:TransferUnvalidated', ...
     @()eegsl.forward.build_leadfield(stubLinked,stubProjected,stubSource,bypassCfg));
 tests.guard_override_warns = bypassWarning && isfield(bypassLf,'leadfield');
+fp = eegsl.forward.fieldtrip_install_fingerprint();
+eegsl.forward.fieldtrip_validation_status('store',struct('install',fp,'passed',true,'probe',[]));
+[~,unsafeInfo] = eegsl.forward.build_leadfield(stubLinked,stubProjected,stubSource,partialCfg);
+tests.guard_not_gate = ~unsafeInfo.transfer_guard.found && ...
+    strcmp(unsafeInfo.transfer_validation.status,'validated');
 
 assert_test_checks(tests,'test_forward_adapters');
 tests.all_passed = true;

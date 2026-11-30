@@ -7,12 +7,6 @@ if ~eegsl.common.has_fieldtrip()
     return;
 end
 
-guard = eegsl.forward.check_transfer_guard();
-if ~guard.found
-    error('eegsl:Tests:TransferGuard', ...
-        'SimBio transfer reuse was not recognized in %s (FieldTrip available: %d).', ...
-        guard.file,guard.fieldtrip_available);
-end
 theta = (0:7)'*2*pi/8;
 pos = 100*[cos(theta),sin(theta),zeros(8,1)];
 labels = arrayfun(@(k)sprintf('E%d',k),1:8,'UniformOutput',false)';
@@ -27,8 +21,37 @@ lf = eegsl.forward.call_prepare_leadfield(linked,projected,source, ...
 blocks = lf.leadfield(source.inside);
 tests.leadfield_options_forwarded = numel(blocks)==3 && ...
     all(cellfun(@(x)isequal(size(x),[3 3]),blocks));
-tests.guard_detected = guard.found;
+if exist('ft_hastoolbox','file') == 2 && ft_hastoolbox('simbio',0,1)
+    root = tempname; mkdir(root);
+    cleanup = onCleanup(@()cleanup_validation(root)); %#ok<NASGU>
+    cfg = eegsl.default_config();
+    cfg.paradigm = 'resting';
+    cfg.cache.root = root;
+    record = eegsl.forward.validate_fieldtrip_install(cfg);
+    if ~strcmp(record.status,'probed')
+        error('eegsl:Tests:TransferProbe','FieldTrip validation failed (%s): %s %s', ...
+            record.status,record.error.identifier,record.error.message);
+    end
+    tests.probe_passes = record.passed && strcmp(record.probe.reuse,'reuses') && ...
+        record.probe.d2 < 1e-6 && ismember(record.probe.mismatch,{'rejects','recomputes'});
+    [status,~] = eegsl.forward.fieldtrip_validation_status(cfg);
+    tests.validation_record = strcmp(status,'validated') && ...
+        eegsl.common.has_artifact(cfg,'fieldtrip_validation',record.install.key);
+    fprintf('SimBio validation: %d mesh elements, link %.3f s, probe %.3f/%.3f/%.3f s\n', ...
+        record.n_mesh_elements,record.link_seconds,record.probe.timings.baseline, ...
+        record.probe.timings.scaled,record.probe.timings.mismatch);
+    if record.transfer_guard_diagnostic.found ~= strcmp(record.probe.reuse,'reuses')
+        fprintf('Note: transfer source diagnostic does not agree with the behavioral probe.\n');
+    end
+else
+    fprintf('SimBio probe skipped: SimBio unavailable.\n');
+end
 assert_test_checks(tests,'test_forward_fieldtrip');
 tests.skipped = false;
 tests.all_passed = true;
+end
+
+function cleanup_validation(root)
+eegsl.forward.fieldtrip_validation_status('clear');
+if isfolder(root), rmdir(root,'s'); end
 end

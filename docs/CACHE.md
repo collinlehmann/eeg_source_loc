@@ -35,6 +35,7 @@ The stage fingerprint scope is:
 | `inverse_operator` | `inverse`, `reference` |
 | `normalization` | `normalization` excluding `enabled`, plus root `seed` |
 | `petra` | `petra` |
+| `fieldtrip_validation` | validation-record schema; installation identity is part of the key |
 | `synthetic.source_space`, `synthetic.leadfield`, `synthetic.sources`, `synthetic.sensor_data`, `synthetic.source_estimate` | synthetic settings excluding orientation/output, normalization, cache-prefix, and enabled toggles |
 | `synthetic.noise_covariance` | synthetic core, `paradigm`, `noise`, `reference` |
 | `synthetic.inverse_operator` | synthetic core, `inverse`, `reference` |
